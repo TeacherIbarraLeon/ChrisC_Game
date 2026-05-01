@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Green Box Creator</title>
+    <style>
+        body { background: #111; color: white; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        canvas { border: 5px solid #444; background: #222; box-shadow: 0 0 20px #000; }
+        .score { font-size: 24px; margin-bottom: 10px; color: #4CAF50; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="score">COVERAGE: <span id="stat">0</span>%</div>
+    <canvas id="game"></canvas>
+
+<script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const stat = document.getElementById('stat');
+
+    const ROWS = 40; 
+    const COLS = 60;
+    const SIZE = 12; // Size of each grid square
+    canvas.width = COLS * SIZE;
+    canvas.height = ROWS * SIZE;
+
+    // 0 = Empty, 1 = Green (Captured), 2 = Trail (White)
+    let grid = [];
+    let player = { x: 0, y: 0, dx: 0, dy: 0 };
+
+    function initGrid() {
+        grid = [];
+        for (let x = 0; x < COLS; x++) {
+            grid[x] = [];
+            for (let y = 0; y < ROWS; y++) {
+                // Start with a green border
+                if (x === 0 || x === COLS - 1 || y === 0 || y === ROWS - 1) {
+                    grid[x][y] = 1;
+                } else {
+                    grid[x][y] = 0;
+                }
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        for (let x = 0; x < COLS; x++) {
+            for (let y = 0; y < ROWS; y++) {
+                if (grid[x][y] === 1) {
+                    ctx.fillStyle = "#4CAF50"; // Captured
+                    ctx.fillRect(x * SIZE, y * SIZE, SIZE, SIZE);
+                } else if (grid[x][y] === 2) {
+                    ctx.fillStyle = "white"; // Trail
+                    ctx.fillRect(x * SIZE, y * SIZE, SIZE, SIZE);
+                }
+            }
+        }
+
+        // Draw Player Head
+        ctx.fillStyle = "#FFD700";
+        ctx.fillRect(player.x * SIZE, player.y * SIZE, SIZE, SIZE);
+    }
+
+    function update() {
+        let nextX = player.x + player.dx;
+        let nextY = player.y + player.dy;
+
+        // Boundary Check
+        if (nextX < 0 || nextX >= COLS || nextY < 0 || nextY >= ROWS) return;
+
+        player.x = nextX;
+        player.y = nextY;
+
+        if (grid[player.x][player.y] === 0) {
+            grid[player.x][player.y] = 2; // Leave a trail
+        } else if (grid[player.x][player.y] === 1) {
+            // Returned to green! Fill the trail
+            fillGrid();
+        } else if (grid[player.x][player.y] === 2) {
+            // Hit own trail - Reset
+            alert("Hit your trail! Restarting...");
+            initGrid();
+            player = { x: 0, y: 0, dx: 0, dy: 0 };
+        }
+    }
+
+    function fillGrid() {
+        // Simple Logic: Any trail becomes green
+        for (let x = 0; x < COLS; x++) {
+            for (let y = 0; y < ROWS; y++) {
+                if (grid[x][y] === 2) grid[x][y] = 1;
+            }
+        }
+        
+        // Bonus: This is where you'd add "Flood Fill" to fill the whole center.
+        // For now, it paints your path green.
+        calculateScore();
+    }
+
+    function calculateScore() {
+        let count = 0;
+        for (let x = 0; x < COLS; x++) {
+            for (let y = 0; y < ROWS; y++) {
+                if (grid[x][y] === 1) count++;
+            }
+        }
+        stat.innerText = Math.floor((count / (COLS * ROWS)) * 100);
+    }
+
+    window.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp')    { player.dx = 0; player.dy = -1; }
+        if (e.key === 'ArrowDown')  { player.dx = 0; player.dy = 1; }
+        if (e.key === 'ArrowLeft')  { player.dx = -1; player.dy = 0; }
+        if (e.key === 'ArrowRight') { player.dx = 1; player.dy = 0; }
+    });
+
+    initGrid();
+    setInterval(() => {
+        update();
+        draw();
+    }, 70); // 70ms per frame = smooth but controlled
+</script>
+</body>
+</html>
